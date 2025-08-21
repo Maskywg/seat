@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>餐廳座位配置圖</title>
+    <style>
+        body {
+            font-family: 'Microsoft JhengHei', sans-serif;
+            margin: 20px;
+            background-color: #f8f4e6;
+        }
+        .restaurant {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+            border: 3px solid #8b4513;
+        }
+        .title {
+            text-align: center;
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #8b4513;
+            border-bottom: 3px solid #d4af37;
+            padding-bottom: 15px;
+        }
+        .controls {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 16px;
+            color: #5d4037;
+        }
+        .dining-layout {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            gap: 30px;
+            align-items: start;
+        }
+        .left-column, .center-area, .right-column {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .center-area {
+            display: grid;
+            grid-template-rows: auto auto auto auto auto;
+            gap: 20px;
+            align-items: center;
+            justify-items: center;
+        }
+        .top-row, .middle-row, .bottom-row {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        .table {
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transition: all 0.3s ease;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+            overflow: visible;
+        }
+        .table:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+        }
+        
+        /* Table Styles based on Status */
+        .table-four.available {
+            background: linear-gradient(135deg, #ffe4e1, #ffb6c1);
+            border: 3px solid #dc143c;
+        }
+        .table-two.available {
+            background: linear-gradient(135deg, #e6f3ff, #b3d9ff);
+            border: 3px solid #4169e1;
+        }
+        .table-high-chair.available {
+            background: linear-gradient(135deg, #f0e68c, #daa520);
+            border: 3px solid #b8860b;
+        }
+
+        .table-assigned {
+            background: linear-gradient(135deg, #a0d995, #75c96a);
+            border: 3px solid #388e3c;
+            animation: pulse-assigned 1.5s infinite;
+        }
+
+        /* Assigned Table Animation */
+        @keyframes pulse-assigned {
+            0% { box-shadow: 0 0 0 0 rgba(56, 142, 60, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(56, 142, 60, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(56, 142, 60, 0); }
+        }
+
+        .table-four {
+            width: 80px;
+            height: 60px;
+        }
+        .table-two {
+            width: 60px;
+            height: 45px;
+        }
+        .table-high-chair {
+            width: 80px;
+            height: 60px;
+            position: relative;
+        }
+        .table-high-chair::after {
+            content: '�';
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            font-size: 16px;
+            background: white;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .table-label {
+            font-weight: bold;
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 3px;
+        }
+        .seat-info {
+            font-size: 11px;
+            color: #666;
+            background: rgba(255,255,255,0.8);
+            padding: 2px 5px;
+            border-radius: 8px;
+        }
+        .assigned-names {
+            font-size: 12px;
+            font-weight: bold;
+            color: #5d4037;
+            white-space: pre-wrap;
+            line-height: 1.2;
+        }
+        .section-label {
+            text-align: center;
+            font-weight: bold;
+            color: #8b4513;
+            margin-bottom: 10px;
+            font-size: 16px;
+            background: #f9f9f9;
+            padding: 8px;
+            border-radius: 8px;
+        }
+        .legend {
+            margin-top: 30px;
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 10px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .legend-table {
+            width: 35px;
+            height: 25px;
+            border-radius: 6px;
+            border: 2px solid;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        .legend-four {
+            background: linear-gradient(135deg, #ffe4e1, #ffb6c1);
+            border-color: #dc143c;
+            color: #dc143c;
+        }
+        .legend-two {
+            background: linear-gradient(135deg, #e6f3ff, #b3d9ff);
+            border-color: #4169e1;
+            color: #4169e1;
+        }
+        .legend-assigned {
+            background: linear-gradient(135deg, #a0d995, #75c96a);
+            border-color: #388e3c;
+            color: #388e3c;
+        }
+        
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1001;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: #fefefe;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #8b4513;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+            width: 90%;
+            max-width: 400px;
+            text-align: left;
+            position: relative;
+        }
+        .modal-header {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #5d4037;
+            text-align: center;
+        }
+        .student-list {
+            max-height: 250px;
+            overflow-y: auto;
+            padding-right: 15px;
+            margin-bottom: 15px;
+        }
+        .student-item {
+            margin-bottom: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .student-item input[type="checkbox"] {
+            transform: scale(1.2);
+            cursor: pointer;
+        }
+        .modal-buttons {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+        }
+        .modal-buttons button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        .modal-buttons button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        #confirmBtn {
+            background-color: #4CAF50;
+            color: white;
+        }
+        #clearBtn {
+            background-color: #f44336;
+            color: white;
+        }
+        #cancelBtn {
+            background-color: #ccc;
+            color: #333;
+        }
+        .message-box {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+        .message-box.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="restaurant">
+        <div class="title">🍽️ 餐廳實際座位配置圖 🍽️</div>
+        
+        <div class="dining-layout">
+            <!-- 左側區域 -->
+            <div class="left-column">
+                <div class="section-label">B5區域</div>
+                <div class="table table-two available" data-table-id="B5C" data-capacity="2">
+                    <div class="table-label">B5C</div>
+                    <div class="seat-info">
+                        <span class="seat-capacity">2人</span>
+                        <div class="assigned-names" style="display:none;"></div>
+                    </div>
+                </div>
+                <div class="table table-two available" data-table-id="B5B" data-capacity="2">
+                    <div class="table-label">B5B</div>
+                    <div class="seat-info">
+                        <span class="seat-capacity">2人</span>
+                        <div class="assigned-names" style="display:none;"></div>
+                    </div>
+                </div>
+                <div class="table table-two available" data-table-id="B5A" data-capacity="2">
+                    <div class="table-label">B5A</div>
+                    <div class="seat-info">
+                        <span class="seat-capacity">2人</span>
+                        <div class="assigned-names" style="display:none;"></div>
+                    </div>
+                </div>
+                <div class="table table-two available" data-table-id="B5" data-capacity="2">
+                    <div class="table-label">B5</div>
+                    <div class="seat-info">
+                        <span class="seat-capacity">2人</span>
+                        <div class="assigned-names" style="display:none;"></div>
+                    </div>
+                </div>
+                
+                <div class="section-label" style="margin-top: 20px;">B6區域</div>
+                <div class="table table-two available" data-table-id="B6C" data-capacity="2">
+                    <div class="table-label">B6C</div>
+                    <div class="seat-info">
+                        <span class="seat-capacity">2人</span>
+                        <div class="assigned-names" style="display:none;"></div>
+                    </div>
+                </div>
+                <div class="table table-two available" data-table-id="B6B" data-capacity="2">
+                    <div class="table-label">B6B</div>
+                    <div class="seat-info">
+                        <span class="seat-capacity">2人</span>
+                        <div class="assigned-names" style="display:none;"></div>
+                    </div>
+                </div>
+                <div class="table table-two available" data-table-id="B6A" data-capacity="2">
+                    <div class="table-label">B6A</div>
+                    <div class="seat-info">
+                        <span class="seat-capacity">2人</span>
+                        <div class="assigned-names" style="display:none;"></div>
+                    </div>
+                </div>
+                <div class="table table-two available" data-table-id="B6" data-capacity="2">
+                    <div class="table-label">B6</div>
+                    <div class="seat-info">
+                        <span class="seat-capacity">2人</span>
+                        <div class="assigned-names" style="display:none;"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 中央區域 -->
+            <div class="center-area">
+                <!-- 第三排 -->
+                <div class="middle-row">
+                    <div class="table table-two available" data-table-id="B7B" data-capacity="2">
+                        <div class="table-label">B7B</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                    <div class="table table-two available" data-table-id="B8B" data-capacity="2">
+                        <div class="table-label">B8B</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                    <div class="table table-two available" data-table-id="B9B" data-capacity="2">
+                        <div class="table-label">B9B</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 第二排 -->
+                <div class="middle-row">
+                    <div class="table table-two available" data-table-id="B7A" data-capacity="2">
+                        <div class="table-label">B7A</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                    <div class="table table-two available" data-table-id="B8A" data-capacity="2">
+                        <div class="table-label">B8A</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                    <div class="table table-two available" data-table-id="B9A" data-capacity="2">
+                        <div class="table-label">B9A</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 上排 -->
+                <div class="top-row">
+                    <div class="table table-two available" data-table-id="B7" data-capacity="2">
+                        <div class="table-label">B7</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                    <div class="table table-two available" data-table-id="B8" data-capacity="2">
+                        <div class="table-label">B8</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                    <div class="table table-two available" data-table-id="B9" data-capacity="2">
+                        <div class="table-label">B9</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 中央大桌區 -->
+                <div class="middle-row">
+                    <div class="table table-two available" data-table-id="B21" data-capacity="2">
+                        <div class="table-label">B21</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                    <div class="table table-two available" data-table-id="B11" data-capacity="2">
+                        <div class="table-label">B11</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 下排大桌 -->
+                <div class="bottom-row">
+                    <div class="table table-four available" data-table-id="B3" data-capacity="4">
+                        <div class="table-label">B3</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">4人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                    <div class="table table-four available" data-table-id="B2" data-capacity="4">
+                        <div class="table-label">B2</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">4人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                    <div class="table table-four available" data-table-id="B1" data-capacity="4">
+                        <div class="table-label">B1</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">4人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- A4-A6區域移至B1-B3下方 -->
+                <div class="bottom-row" style="margin-top: 20px;">
+                    <div class="section-label">A4區域</div>
+                    <div class="section-label">A5區域</div>
+                    <div class="section-label">A6區域</div>
+                </div>
+                <div class="bottom-row">
+                    <div class="table table-two available" data-table-id="A4B" data-capacity="2">
+                        <div class="table-label">A4B</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                    <div class="table table-two available" data-table-id="A5B" data-capacity="2">
+                        <div class="table-label">A5B</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                    <div class="table table-two available" data-table-id="A6B" data-capacity="2">
+                        <div class="table-label">A6B</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bottom-row">
+                    <div class="table table-two available" data-table-id="A4A" data-capacity="2">
+                        <div class="table-label">A4A</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                    <div class="table table-two available" data-table-id="A5A" data-capacity="2">
+                        <div class="table-label">A5A</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                    <div class="table table-two available" data-table-id="A6A" data-capacity="2">
+                        <div class="table-label">A6A</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bottom-row">
+                    <div class="table table-two available" data-table-id="A4" data-capacity="2">
+                        <div class="table-label">A4</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                    <div class="table table-two available" data-table-id="A5" data-capacity="2">
+                        <div class="table-label">A5</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                    <div class="table table-two available" data-table-id="A6" data-capacity="2">
+                        <div class="table-label">A6</div>
+                        <div class="seat-info">
+                            <span class="seat-capacity">2人</span>
+                            <div class="assigned-names" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 右側區域 -->
+            <div class="right-column">
+                <div class="section-label">A區域</div>
+                <div class="table table-high-chair available" data-table-id="A8" data-capacity="4">
+                    <div class="table-label">A8</div>
+                    <div class="seat-info">
+                        <span class="seat-capacity">4人高腳椅</span>
+                        <div class="assigned-names" style="display:none;"></div>
+                    </div>
+                </div>
+                <div class="table table-high-chair available" data-table-id="A7" data-capacity="4">
+                    <div class="table-label">A7</div>
+                    <div class="seat-info">
+                        <span class="seat-capacity">4人高腳椅</span>
+                        <div class="assigned-names" style="display:none;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-table legend-four">4人</div>
+                <span>四人用餐桌</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-table legend-two">2人</div>
+                <span>兩人用餐桌</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-table" style="background: linear-gradient(135deg, #f0e68c, #daa520); border-color: #b8860b; color: #b8860b;">🍷</div>
+                <span>高腳椅區</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-table legend-assigned"></div>
+                <span>已指派</span>
+            </div>
+        </div>
+        
+        <div style="text-align: center; margin-top: 30px; color: #666; font-size: 14px;">
+            <p>📋 B7區域：B7, B7A, B7B | B8區域：B8, B8A, B8B | B9區域：B9, B9A, B9B</p>
+            <p>🍷 A8、A7都是高腳椅區（各4人座）| 其他A4-A6各區域為兩人桌</p>
+        </div>
+    </div>
+
+    <!-- The Modal / Popup -->
+    <div id="assignmentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">為座位 <span id="modalTableId"></span> 指派同學</div>
+            <p>請勾選 <span id="modalCapacity"></span> 位同學：</p>
+            <div id="studentCheckboxes" class="student-list"></div>
+            <div class="modal-buttons">
+                <button id="clearBtn">清空座位</button>
+                <button id="confirmBtn">確認指派</button>
+                <button id="cancelBtn">取消</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Custom message box for user feedback -->
+    <div class="message-box" id="messageBox"></div>
+
+    <script>
+        // Placeholder student list. You can update this list with your actual student names.
+        // 同學名單。您可以直接修改這個陣列的內容來更新名單。
+        const studentList = [
+            '王建龍', '王敏賢', '何曜璨', '張聖芬', '王益暉', '賴衍丞', '邱浩能', '潘俊傑', '陳建良', '吳孔方', '黃俊仁', '傅家義', '盧彥丞', '羅光志', '陳文棋', '黃志平', '蔡文伶', '張雍敏', '鄭超仁', '陳若玫', '羅大維', '許博能', '王天助', '李頌平', '林德利', '許文慧', '林大偉', '莊婷鈺', '黃健發', '許英峰', '陳佳億', '吳月眉', '劉國珍', '彭維信', '林俐', '方聖元', '方泰翔', '方于瑄', '董雅慧', '石旭松', '王重理', '詹豐名', '周勵助', '邱秋源', '蔡長穎', '邱信仁', '李進福', '王信智', '張瑞麟', '鄒志揚', '謝仁𠎀', '陳弘熙', '李秀玲', '吳明潔', '鍾惠全', '陳永勝', '張安信', '董世渝', '蔡美惠', '鄭書珉', '鄭考琦', '劉文綱', '陳碧冬', '姚淦渠', '潘宗祐', '劉淑澄', '趙庭瑩', '曾玉璋', '邱瑋光', '趙文煊', '楊玠宜', '呂芳紹', '葉錦蓮', '游舜淙', '黃玥芬', '黃淑慈'
+        ];
+        
+        // A Map to store which student is assigned to which table, for checking duplicates
+        // 用來追蹤每個同學的座位，確保不重複
+        const assignedStudents = new Map();
+
+        // Get all necessary elements
+        const tables = document.querySelectorAll('.table');
+        const messageBox = document.getElementById('messageBox');
+        const modal = document.getElementById('assignmentModal');
+        const modalTableId = document.getElementById('modalTableId');
+        const modalCapacity = document.getElementById('modalCapacity');
+        const studentCheckboxes = document.getElementById('studentCheckboxes');
+        const confirmBtn = document.getElementById('confirmBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+
+        let currentTableElement = null;
+
+        // Function to show a message to the user
+        // 顯示提示訊息
+        function showMessage(text) {
+            messageBox.textContent = text;
+            messageBox.classList.add('show');
+            setTimeout(() => {
+                messageBox.classList.remove('show');
+            }, 2000);
+        }
+
+        // Function to update the assigned students display on a table
+        // 更新座位上顯示的同學姓名
+        function updateTableDisplay(tableEl) {
+            const tableId = tableEl.dataset.tableId;
+            const assignedNames = Array.from(assignedStudents.entries())
+                                    .filter(([name, id]) => id === tableId)
+                                    .map(([name, id]) => name);
+
+            const assignedNamesEl = tableEl.querySelector('.assigned-names');
+            const seatCapacityEl = tableEl.querySelector('.seat-capacity');
+
+            if (assignedNames.length > 0) {
+                assignedNamesEl.textContent = assignedNames.join('\n');
+                assignedNamesEl.style.display = 'block';
+                seatCapacityEl.style.display = 'none';
+                tableEl.classList.remove('available');
+                tableEl.classList.add('assigned');
+            } else {
+                assignedNamesEl.style.display = 'none';
+                seatCapacityEl.style.display = 'block';
+                tableEl.classList.remove('assigned');
+                tableEl.classList.add('available');
+            }
+        }
+
+        // Open the modal when a table is clicked
+        // 當點擊座位時，打開彈出視窗
+        tables.forEach(table => {
+            table.addEventListener('click', () => {
+                currentTableElement = table;
+                const tableId = table.dataset.tableId;
+                const capacity = table.dataset.capacity;
+                
+                modalTableId.textContent = tableId;
+                modalCapacity.textContent = capacity;
+
+                // Clear previous checkboxes
+                studentCheckboxes.innerHTML = '';
+
+                // Get current students assigned to this table
+                const currentAssignedNames = Array.from(assignedStudents.entries())
+                                            .filter(([name, id]) => id === tableId)
+                                            .map(([name, id]) => name);
+
+                // Populate checkboxes with students
+                studentList.forEach(student => {
+                    const isAssigned = assignedStudents.has(student);
+                    const isAssignedToThisTable = currentAssignedNames.includes(student);
+
+                    const studentItem = document.createElement('div');
+                    studentItem.classList.add('student-item');
+
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.value = student;
+                    
+                    // If student is assigned to another table, disable the checkbox
+                    if (isAssigned && !isAssignedToThisTable) {
+                        checkbox.disabled = true;
+                    }
+                    if (isAssignedToThisTable) {
+                        checkbox.checked = true;
+                    }
+
+                    const label = document.createElement('label');
+                    label.textContent = student;
+                    label.appendChild(checkbox);
+
+                    studentItem.appendChild(checkbox);
+                    studentItem.appendChild(label);
+                    studentCheckboxes.appendChild(studentItem);
+                });
+
+                modal.style.display = 'flex';
+            });
+        });
+
+        // Close modal
+        // 關閉視窗
+        cancelBtn.addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+
+        // Confirm button handler
+        // 確認按鈕處理
+        confirmBtn.addEventListener('click', () => {
+            const tableId = currentTableElement.dataset.tableId;
+            const capacity = parseInt(currentTableElement.dataset.capacity);
+            const selectedStudents = [];
+            const checkboxes = studentCheckboxes.querySelectorAll('input[type="checkbox"]:checked');
+            
+            if (checkboxes.length > capacity) {
+                showMessage(`此座位最多只能指派 ${capacity} 位同學。`);
+                return;
+            }
+
+            // Remove previous assignments for this table
+            const namesToClear = Array.from(assignedStudents.entries())
+                                .filter(([name, id]) => id === tableId)
+                                .map(([name, id]) => name);
+            namesToClear.forEach(name => assignedStudents.delete(name));
+            
+            // Assign new students
+            checkboxes.forEach(checkbox => {
+                selectedStudents.push(checkbox.value);
+                assignedStudents.set(checkbox.value, tableId);
+            });
+
+            updateTableDisplay(currentTableElement);
+            showMessage(`座位 ${tableId} 已指派給 ${selectedStudents.join(', ')}`);
+            modal.style.display = 'none';
+        });
+        
+        // Clear button handler
+        // 清空按鈕處理
+        clearBtn.addEventListener('click', () => {
+            const tableId = currentTableElement.dataset.tableId;
+
+            const namesToClear = Array.from(assignedStudents.entries())
+                                .filter(([name, id]) => id === tableId)
+                                .map(([name, id]) => name);
+            namesToClear.forEach(name => assignedStudents.delete(name));
+
+            updateTableDisplay(currentTableElement);
+            showMessage(`座位 ${tableId} 已清空`);
+            modal.style.display = 'none';
+        });
+
+        // Close the modal if the user clicks outside of it
+        // 點擊視窗外區域可關閉
+        window.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+
+        // Initialize display on load
+        // 頁面載入時初始化
+        window.onload = function() {
+            tables.forEach(table => {
+                updateTableDisplay(table);
+            });
+        };
+    </script>
+</body>
+</html>
+�
